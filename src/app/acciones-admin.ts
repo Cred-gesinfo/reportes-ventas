@@ -1,8 +1,0 @@
-"use server";
-import {esAdmin,obtenerAccesoSilencioso,ADMIN_EMAIL,PESTANAS} from "@/lib/acceso";
-import {admin} from "@/lib/supabase/admin";
-import {redirect} from "next/navigation";
-async function autorizado(){if(!esAdmin(await obtenerAccesoSilencioso()))redirect("/sin-acceso");return admin();}
-export async function cambiarPassword(f:FormData){const db=await autorizado();const id=String(f.get("id")??"");const password=String(f.get("password")??"");if(password.length<8||password!==f.get("confirmar"))redirect("/contrasenas?error=validacion");const {error}=await db.auth.admin.updateUserById(id,{password});redirect(error?"/contrasenas?error=operacion":"/contrasenas?ok=1");}
-export async function guardarPermisos(f:FormData){const db=await autorizado();const rol=String(f.get("rol"));if(!["regional","gerente","comercial"].includes(rol))redirect("/administracion?error=1");const filas=PESTANAS.map(p=>({rol,pestana:p.id,permitido:p.id==="inicio"||(rol==="comercial"?p.id==="pareto":p.id!=="pareto")&&f.getAll("permiso").includes(p.id)}));const {error}=await db.from("permisos_pestanas").upsert(filas,{onConflict:"rol,pestana"});redirect(error?"/administracion?error=1":"/administracion?ok=1");}
-export async function guardarUsuario(f:FormData){const db=await autorizado();const email=String(f.get("email")??"").toLowerCase();const rol=String(f.get("rol"));if(!email||email===ADMIN_EMAIL||!["gerente","regional","comercial"].includes(rol))redirect("/administracion?error=1");const claves=f.getAll("tienda").map(String);const {error}=await db.rpc("guardar_acceso_web",{p_email:email,p_nombre:String(f.get("nombre")??""),p_rol:rol,p_tiendas:claves});redirect(error?"/administracion?error=1":"/administracion?ok=1");}
