@@ -7,7 +7,7 @@ export type Tienda = { clave: string; nombre: string };
 export type Acceso = {
   email: string;
   nombre: string;
-  rol: "dueno" | "gerente" | "regional";
+  rol: "dueno" | "gerente" | "regional" | "comercial";
   permisos: string[];
   tiendas: Tienda[]; // tiendas que puede ver (el dueno ve todas)
 };
@@ -53,9 +53,9 @@ async function cargarAcceso(email: string): Promise<Acceso | null> {
 }
 
 export const ADMIN_EMAIL = "rescobedo@crediland.com.mx";
-export const PESTANAS = [{ id: "inicio", href: "/", etiqueta: "Inicio" }, { id: "dia", href: "/dia", etiqueta: "Día" }, { id: "mes", href: "/mes", etiqueta: "Mes" }, { id: "anio", href: "/anio", etiqueta: "Año" }, { id: "indicadores", href: "/indicadores", etiqueta: "Indicadores" }];
+export const PESTANAS = [{ id: "pareto", href: "/pareto", etiqueta: "Ventas 80-20" }, { id: "inicio", href: "/", etiqueta: "Inicio" }, { id: "dia", href: "/dia", etiqueta: "Día" }, { id: "mes", href: "/mes", etiqueta: "Mes" }, { id: "anio", href: "/anio", etiqueta: "Año" }, { id: "indicadores", href: "/indicadores", etiqueta: "Indicadores" }];
 export const esAdmin = (a: Acceso | null) => !!a && a.email === ADMIN_EMAIL && a.rol === "dueno";
-export const puedeVer = (a: Acceso, id: string) => a.rol === "dueno" || a.permisos.includes(id);
+export const puedeVer = (a: Acceso, id: string) => a.rol === "dueno" || (id === "pareto" ? a.rol === "comercial" && a.permisos.includes(id) : a.rol === "comercial" ? id === "inicio" : a.permisos.includes(id));
 export function exigirPestana(a: Acceso, id: string) { if (!puedeVer(a,id)) redirect("/sin-acceso"); }
 export function menu(a: Acceso, actual: string, q = "") {
  void q;

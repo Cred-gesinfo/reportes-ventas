@@ -2,7 +2,7 @@
 import {useEffect} from "react";
 import {usePathname, useRouter} from "next/navigation";
 
-const rutas = new Set(["/", "/dia", "/mes", "/anio", "/indicadores"]);
+const rutas = new Set(["/", "/dia", "/mes", "/anio", "/indicadores", "/pareto"]);
 const prefijo = "rv:filtros:";
 const reloj = "rv:actividad";
 const cinco = 5 * 60_000, veinte = 20 * 60_000;
