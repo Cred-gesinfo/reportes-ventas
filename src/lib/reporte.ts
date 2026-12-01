@@ -76,11 +76,11 @@ export type Consulta = {
 export async function consultar(c: Consulta) {
   // Los acumulados (mes y anio) SIEMPRE son a fechas iguales (1 al N vs 1 al N del anio pasado), nunca a dias de la semana.
   const modo: Modo = c.periodo !== "dia" ? "fecha" : c.modo;
-  const lyFecha = c.cerrado && c.periodo === "mes" ? finDeMes(haceUnAnio(c.fecha)) : fechaComparable(c.fecha, modo);
+  const lyFecha = c.cerrado && c.periodo !== "dia" ? finDeMes(haceUnAnio(c.fecha)) : fechaComparable(c.fecha, modo);
   const aDesde = c.periodo === "dia" ? c.fecha : c.periodo === "mes" ? c.fecha.slice(0, 8) + "01" : c.fecha.slice(0, 4) + "-01-01";
   const lDesde = c.periodo === "dia" ? lyFecha : haceUnAnio(aDesde);
   // Cuota = venta COMPLETA del anio pasado: el mismo dia completo, el mes completo o el anio completo
-  const lFin = c.periodo === "dia" ? lyFecha : c.periodo === "mes" ? finDeMes(lDesde) : lDesde.slice(0, 4) + "-12-31";
+  const lFin = c.periodo === "dia" ? lyFecha : c.periodo === "mes" ? finDeMes(lDesde) : c.cerrado ? lyFecha : lDesde.slice(0, 4) + "-12-31";
   // En la pestana Dia la CUOTA es SIEMPRE el mismo dia de la semana del anio pasado (364 dias antes),
   // se compare "a fechas" o "a dias": asi no cambia al mover ese selector.
   const cuotaFecha = c.periodo === "dia" ? sumaDias(c.fecha, -364) : null;
