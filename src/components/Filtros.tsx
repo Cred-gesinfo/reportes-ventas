@@ -38,11 +38,11 @@ export function Filtros({ fecha, modo, tienda, hoy, mostrarModo, tiendas, etique
         <label>Periodo de consulta
           <select value={v.corte} onChange={(e) => cambiar("corte", e.target.value)}>
             <option value="dia">Acumulado a la fecha</option>
-            <option value="cerrado">{cierreReporte === "mes" ? "Mes cerrado" : "Año cerrado"}</option>
+            <option value="cerrado" disabled={!mesesCerrados?.length}>{cierreReporte === "mes" ? "Mes cerrado" : "Año cerrado"}</option>
           </select>
         </label>
       )}
-      {mesesCerrados && (
+      {mesesCerrados && !cierreReporte && (
         <label>
           Corte
           <select value={v.corte} onChange={(e) => cambiar("corte", e.target.value)}>
@@ -51,7 +51,7 @@ export function Filtros({ fecha, modo, tienda, hoy, mostrarModo, tiendas, etique
           </select>
         </label>
       )}
-      {mesesCerrados && v.corte === "mes" ? (
+      {mesesCerrados && v.corte === (cierreReporte ? "cerrado" : "mes") ? (
         <label>
           Mes
           <select value={v.mes} onChange={(e) => cambiar("mes", e.target.value)}>
