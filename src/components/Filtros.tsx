@@ -7,9 +7,8 @@ type T = { clave: string; nombre: string };
 
 // Filtros que se aplican solos: al cambiar cualquier campo se recarga el reporte (sin boton "Ver").
 // Conserva los demas parametros de la direccion (por ejemplo el filtro de forma de pago).
-export function Filtros({ fecha, modo, tienda, hoy, mostrarModo, tiendas, etiquetaTodas, periodo, mostrarPeriodo, corte, mes, mesesCerrados, cierreReporte }: {
+export function Filtros({ fecha, modo, tienda, hoy, mostrarModo, tiendas, etiquetaTodas, periodo, mostrarPeriodo, corte, mes, mesesCerrados }: {
   fecha: string; modo: string; tienda: string; hoy: string; mostrarModo: boolean; tiendas: T[]; etiquetaTodas: string;
-  cierreReporte?: "mes" | "anio";
   periodo?: string; mostrarPeriodo?: boolean; // combo "Del mes / Acumulado del año" (pestana Indicadores)
   corte?: string; mes?: string; mesesCerrados?: { v: string; etq: string }[]; // "Al día que elija" o "Mes cerrado"
 }) {
@@ -34,15 +33,7 @@ export function Filtros({ fecha, modo, tienda, hoy, mostrarModo, tiendas, etique
 
   return (
     <div className="filtros">
-      {cierreReporte && (
-        <label>Periodo de consulta
-          <select value={v.corte} onChange={(e) => cambiar("corte", e.target.value)}>
-            <option value="dia">Acumulado a la fecha</option>
-            <option value="cerrado" disabled={!mesesCerrados?.length}>{cierreReporte === "mes" ? "Mes cerrado" : "Año cerrado"}</option>
-          </select>
-        </label>
-      )}
-      {mesesCerrados && !cierreReporte && (
+      {mesesCerrados && (
         <label>
           Corte
           <select value={v.corte} onChange={(e) => cambiar("corte", e.target.value)}>
@@ -51,7 +42,7 @@ export function Filtros({ fecha, modo, tienda, hoy, mostrarModo, tiendas, etique
           </select>
         </label>
       )}
-      {mesesCerrados && v.corte === (cierreReporte ? "cerrado" : "mes") ? (
+      {mesesCerrados && v.corte === "mes" ? (
         <label>
           Mes
           <select value={v.mes} onChange={(e) => cambiar("mes", e.target.value)}>

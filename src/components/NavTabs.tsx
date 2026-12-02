@@ -1,15 +1,13 @@
 "use client";
 import { useEffect, useState, useTransition } from "react";
 import { useRouter } from "next/navigation";
-import { destinoGuardado, guardarSeleccion } from "./Inactividad";
 import { avisarCarga } from "@/lib/carga";
 
 type Item = { href: string; etiqueta: string; activo: boolean };
 
 // Pestanas Dia / Acumulado / Anio. Mantienen la pagina actual a la vista y muestran la pantalla de carga mientras llega la nueva.
-export function NavTabs({ items,inicioMin,resetMin,email }: { items: Item[]; inicioMin:number; resetMin:number; email:string }) {
+export function NavTabs({ items }: { items: Item[] }) {
   const router = useRouter();
-  useEffect(()=>{const t=setTimeout(()=>window.dispatchEvent(new CustomEvent("rv:config",{detail:{inicioMin,resetMin,email}})),0);return ()=>clearTimeout(t);},[inicioMin,resetMin,email]);
   const [pendiente, empezar] = useTransition();
   const [destino, setDestino] = useState("/");
 
@@ -23,7 +21,6 @@ export function NavTabs({ items,inicioMin,resetMin,email }: { items: Item[]; ini
       {items.map((i) => (
         <a
           key={i.href}
-          data-ruta={i.href.split("?")[0]}
           href={i.href}
           className={i.activo ? "activo" : ""}
           aria-current={i.activo ? "page" : undefined}
@@ -32,8 +29,7 @@ export function NavTabs({ items,inicioMin,resetMin,email }: { items: Item[]; ini
             e.preventDefault();
             if (i.activo) return;
             setDestino(i.href.split("?")[0]);
-            guardarSeleccion();
-            empezar(() => router.push(destinoGuardado(i.href)));
+            empezar(() => router.push(i.href));
           }}
         >
           {i.etiqueta}

@@ -11,7 +11,7 @@ export type Reporte = {
   formas: Fila[];
   categorias: Fila[];
   vendedores: Fila[];
-  horas: { hr: number; a: number; l: number }[]; // l = fecha comparable seleccionada del anio pasado, dia completo
+  horas: { hr: number; a: number; l: number }[]; // l = anio pasado de ese dia COMPLETO (meta de la hora)
   dias: { d: number; a: number; l: number }[]; // venta por dia del mes a dias iguales (l = anio pasado completo)
   meses: { m: number; a: number; l: number; lc: number }[]; // venta por mes: l = mes completo del anio pasado; lc = anio pasado a la misma fecha
 };
@@ -64,7 +64,6 @@ export function calcularCorte(fecha: string, hastaHora?: number, ultimaCarga?: s
 
 export type Consulta = {
   fecha: string;
-  cerrado?: boolean;
   modo: Modo;
   periodo: Periodo; // dia = solo el dia; mes = del dia 1 del mes al dia; anio = del 1 de enero al dia
   tiendas: string[] | null; // null = todas
@@ -76,16 +75,16 @@ export type Consulta = {
 export async function consultar(c: Consulta) {
   // Los acumulados (mes y anio) SIEMPRE son a fechas iguales (1 al N vs 1 al N del anio pasado), nunca a dias de la semana.
   const modo: Modo = c.periodo !== "dia" ? "fecha" : c.modo;
-  const lyFecha = c.cerrado && c.periodo !== "dia" ? finDeMes(haceUnAnio(c.fecha)) : fechaComparable(c.fecha, modo);
+  const lyFecha = fechaComparable(c.fecha, modo);
   const aDesde = c.periodo === "dia" ? c.fecha : c.periodo === "mes" ? c.fecha.slice(0, 8) + "01" : c.fecha.slice(0, 4) + "-01-01";
   const lDesde = c.periodo === "dia" ? lyFecha : haceUnAnio(aDesde);
   // Cuota = venta COMPLETA del anio pasado: el mismo dia completo, el mes completo o el anio completo
-  const lFin = c.periodo === "dia" ? lyFecha : c.periodo === "mes" ? finDeMes(lDesde) : c.cerrado ? lyFecha : lDesde.slice(0, 4) + "-12-31";
-  // En la pestana Dia la CUOTA es SIEMPRE el mismo dia de la semana del anio pasado (364 dias antes),
+  const lFin = c.periodo === "dia" ? lyFecha : c.periodo === "mes" ? finDeMes(lDesde) : lDesde.slice(0, 4) + "-12-31";
+  // En la pestana Dia la CUOTA (y la meta por hora) es SIEMPRE el mismo dia de la semana del anio pasado (364 dias antes),
   // se compare "a fechas" o "a dias": asi no cambia al mover ese selector.
   const cuotaFecha = c.periodo === "dia" ? sumaDias(c.fecha, -364) : null;
 
-  const corte = c.cerrado ? null : calcularCorte(c.fecha, c.hastaHora, c.ultimaCarga);
+  const corte = calcularCorte(c.fecha, c.hastaHora, c.ultimaCarga);
 
   const { data, error } = await admin().rpc("rpt_ventas", {
     p_a_desde: aDesde,
@@ -150,7 +149,7 @@ export type DetalleVendedor = {
 
 // Mes del dia elegido, dia por dia, de UN vendedor: este anio contra el mismo dia (misma fecha) del anio pasado, y la cuota del mes.
 export async function consultarVendedorDias(c: {
-  fecha: string; cerrado?: boolean; vend: string; tiendas: string[] | null; formas: string[] | null; ultimaCarga: string | null;
+  fecha: string; vend: string; tiendas: string[] | null; formas: string[] | null; ultimaCarga: string | null;
 }) {
   const aDesde = c.fecha.slice(0, 8) + "01";
   const lDesde = haceUnAnio(aDesde);
@@ -159,9 +158,9 @@ export async function consultarVendedorDias(c: {
     p_a_desde: aDesde,
     p_a_hasta: c.fecha,
     p_l_desde: lDesde,
-    p_l_hasta: c.cerrado ? finDeMes(lDesde) : haceUnAnio(c.fecha),
+    p_l_hasta: haceUnAnio(c.fecha),
     p_l_fin: finDeMes(lDesde),
-    p_corte: c.cerrado ? null : calcularCorte(c.fecha, undefined, c.ultimaCarga),
+    p_corte: calcularCorte(c.fecha, undefined, c.ultimaCarga),
     p_tiendas: c.tiendas,
     p_formas: c.formas,
   });

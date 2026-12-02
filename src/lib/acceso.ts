@@ -7,9 +7,8 @@ export type Tienda = { clave: string; nombre: string };
 export type Acceso = {
   email: string;
   nombre: string;
-  rol: "dueno" | "gerente" | "regional" | "comercial";
+  rol: "dueno" | "gerente" | "regional";
   permisos: string[];
-  inicioMin: number; resetMin: number;
   tiendas: Tienda[]; // tiendas que puede ver (el dueno ve todas)
 };
 
@@ -33,7 +32,7 @@ export async function obtenerAccesoSilencioso(): Promise<Acceso | null> {
 
 async function cargarAcceso(email: string): Promise<Acceso | null> {
   const db = admin();
-  const { data: u } = await db.from("usuarios").select("email,nombre,rol,activo,inicio_min,reset_min").ilike("email", email).maybeSingle();
+  const { data: u } = await db.from("usuarios").select("email,nombre,rol,activo").ilike("email", email).maybeSingle();
   if (!u || !u.activo) return null;
 
   let tiendas: Tienda[] = [];
@@ -50,17 +49,16 @@ async function cargarAcceso(email: string): Promise<Acceso | null> {
   }
   const { data: permisos, error } = await db.from("permisos_pestanas").select("pestana").eq("rol", u.rol).eq("permitido", true);
   if (error) throw new Error("Ejecuta la migración de roles en Supabase.");
-  return { inicioMin:u.inicio_min, resetMin:u.reset_min, email, nombre: u.nombre ?? email, rol: u.rol, tiendas, permisos: (permisos ?? []).map(p => p.pestana as string) };
+  return { email, nombre: u.nombre ?? email, rol: u.rol, tiendas, permisos: (permisos ?? []).map(p => p.pestana as string) };
 }
 
 export const ADMIN_EMAIL = "rescobedo@crediland.com.mx";
-export const PESTANAS = [{ id: "inicio", href: "/", etiqueta: "Inicio" }, { id: "dia", href: "/dia", etiqueta: "Día" }, { id: "mes", href: "/mes", etiqueta: "Mes" }, { id: "anio", href: "/anio", etiqueta: "Año" }, { id: "indicadores", href: "/indicadores", etiqueta: "Indicadores" }, {id:"pareto",href:"/pareto",etiqueta:"Ventas 80-20"},{id:"inventarios",href:"/inventarios",etiqueta:"Inventarios"}];
+export const PESTANAS = [{ id: "inicio", href: "/", etiqueta: "Inicio" }, { id: "dia", href: "/dia", etiqueta: "Día" }, { id: "mes", href: "/mes", etiqueta: "Mes" }, { id: "anio", href: "/anio", etiqueta: "Año" }, { id: "indicadores", href: "/indicadores", etiqueta: "Indicadores" }];
 export const esAdmin = (a: Acceso | null) => !!a && a.email === ADMIN_EMAIL && a.rol === "dueno";
-export const puedeVer = (a: Acceso, id: string) => a.rol === "dueno" || (["pareto","inventarios"].includes(id) ? a.rol === "comercial" && a.permisos.includes(id) : a.rol === "comercial" ? id === "inicio" : a.permisos.includes(id));
+export const puedeVer = (a: Acceso, id: string) => a.rol === "dueno" || a.permisos.includes(id);
 export function exigirPestana(a: Acceso, id: string) { if (!puedeVer(a,id)) redirect("/sin-acceso"); }
 export function menu(a: Acceso, actual: string, q = "") {
- void q;
- const items = PESTANAS.filter(p => puedeVer(a,p.id)).map(p => ({href: p.href, etiqueta:p.etiqueta, activo:p.id===actual}));
+ const items = PESTANAS.filter(p => puedeVer(a,p.id)).map(p => ({href: p.href + (q && p.id !== "inicio" ? `?${q}` : ""), etiqueta:p.etiqueta, activo:p.id===actual}));
  if (esAdmin(a)) items.push({href:"/contrasenas",etiqueta:"Contraseñas",activo:actual==="contrasenas"},{href:"/administracion",etiqueta:"Administración",activo:actual==="administracion"});
  return items;
 }

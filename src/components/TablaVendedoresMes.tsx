@@ -8,8 +8,8 @@ import { DetalleVendedorDias } from "./DetalleVendedor";
 type Estado = { cargando: boolean; datos?: DetalleVendedor; error?: string };
 
 // Tabla de vendedores del mes. Al tocar un vendedor se abre su venta dia por dia (respeta tienda y forma de pago elegidas).
-export function TablaVendedoresMes({ filas, ay, ly, fecha, tienda, forma, cargaId, cerrado }: {
-  filas: Fila[]; ay: string; ly: string; fecha: string; tienda: string; forma: string; cargaId: string | null; cerrado?: boolean;
+export function TablaVendedoresMes({ filas, ay, ly, fecha, tienda, forma, cargaId }: {
+  filas: Fila[]; ay: string; ly: string; fecha: string; tienda: string; forma: string; cargaId: string | null;
 }) {
   const [abierto, setAbierto] = useState<string | null>(null);
   const [estado, setEstado] = useState<Record<string, Estado>>({});
@@ -18,10 +18,10 @@ export function TablaVendedoresMes({ filas, ay, ly, fecha, tienda, forma, cargaI
 
   const cargar = useCallback(async (clave: string) => {
     setEstado((e) => ({ ...e, [clave]: { ...e[clave], cargando: true, error: undefined } }));
-    const r = await detalleVendedorMes({ fecha, vend: clave, tienda, forma, cerrado });
+    const r = await detalleVendedorMes({ fecha, vend: clave, tienda, forma });
     if (!vivo.current) return;
     setEstado((e) => ({ ...e, [clave]: r.ok ? { cargando: false, datos: r.datos } : { cargando: false, datos: e[clave]?.datos, error: r.error } }));
-  }, [fecha, tienda, forma, cerrado]);
+  }, [fecha, tienda, forma]);
 
   // Llegaron datos nuevos (carga automatica): refresca el vendedor que esta abierto
   const primera = useRef(true);
@@ -79,7 +79,7 @@ export function TablaVendedoresMes({ filas, ay, ly, fecha, tienda, forma, cargaI
                       {e?.datos ? (
                         <>
                           {e.cargando && <p className="muted chico">Actualizando…</p>}
-                          <DetalleVendedorDias datos={e.datos} fecha={fecha} cerrado={cerrado} />
+                          <DetalleVendedorDias datos={e.datos} fecha={fecha} />
                         </>
                       ) : e?.error ? (
                         <p className="error">No se pudo cargar el detalle: {e.error} <button type="button" className="link" onClick={() => void cargar(k)}>Reintentar</button></p>
