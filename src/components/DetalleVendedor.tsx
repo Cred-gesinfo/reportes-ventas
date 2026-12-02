@@ -8,7 +8,7 @@ const diasDe = (anio: number, mes: number) => new Date(Date.UTC(anio, mes, 0)).g
 const pct = (a: number, b: number) => (b ? `${a >= b ? "+" : ""}${(((a - b) / Math.abs(b)) * 100).toFixed(1)}%` : "—");
 
 // Venta de un vendedor dia por dia: este año contra el MISMO DIA (misma fecha) del año pasado, con la cuota del mes.
-export function DetalleVendedorDias({ datos, fecha }: { datos: DetalleVendedor; fecha: string }) {
+export function DetalleVendedorDias({ datos, fecha, cerrado }: { datos: DetalleVendedor; fecha: string; cerrado?: boolean }) {
   const [y, m, dHoy] = fecha.split("-").map(Number);
   const nDias = Math.max(diasDe(y, m), diasDe(y - 1, m));
   const porDia = new Map(datos.dias.map((x) => [x.d, x]));
@@ -36,7 +36,7 @@ export function DetalleVendedorDias({ datos, fecha }: { datos: DetalleVendedor; 
           <tbody>
             {Array.from({ length: nDias }, (_, i) => i + 1).map((d) => {
               const x = porDia.get(d);
-              const futuro = d > dHoy;
+              const futuro = !cerrado && d > dHoy;
               const a = x?.a ?? 0;
               const l = x?.l ?? 0;
               const sinVenta = !futuro && a === 0;
@@ -68,11 +68,11 @@ export function DetalleVendedorDias({ datos, fecha }: { datos: DetalleVendedor; 
           </tbody>
           <tfoot>
             <tr>
-              <td>A la fecha</td>
+              <td>{cerrado ? "Mes cerrado" : "A la fecha"}</td>
               <td>{pesos(t.a)}</td>
               <td className="n">{num(t.ua)}</td>
               <td className="n">{num(t.ta)}</td>
-              <td>a la misma fecha</td>
+              <td>{cerrado ? "Mes completo" : "a la misma fecha"}</td>
               <td className="n">{pesos(t.lc)}</td>
               <td className={"n " + (t.a >= t.lc ? "pos" : "neg")}>{dif(t.a - t.lc)}</td>
               <td className={"n " + (t.a >= t.lc ? "pos" : "neg")}>{pct(t.a, t.lc)}</td>

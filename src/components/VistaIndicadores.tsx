@@ -6,7 +6,7 @@ import { cerrarSesion } from "@/app/acciones";
 import { Filtros } from "./Filtros";
 import { Seccion } from "./Seccion";
 import { AutoRefresco } from "./AutoRefresco";
-import { CargandoPantalla } from "./CargandoPantalla";
+
 import { NavTabs } from "./NavTabs";
 import { TablaIndicadores } from "./TablaIndicadores";
 import { BotonImprimir } from "./BotonImprimir";
@@ -35,8 +35,8 @@ export async function VistaIndicadores({ sp }: { sp: SP }) {
   const { hoy } = ahoraMx();
   const ayer = sumaDias(hoy, -1);
   const fechaIn = uno(sp.fecha);
-  let fecha = fechaIn && /^\d{4}-\d{2}-\d{2}$/.test(fechaIn) ? fechaIn : ayer;
-  if (fecha > ayer) fecha = ayer; // el reporte es al cierre de ayer: el dia de hoy aun no esta completo
+  let fecha = fechaIn && /^\d{4}-\d{2}-\d{2}$/.test(fechaIn) ? fechaIn : hoy;
+  if (fecha > hoy) fecha = hoy;
 
   // Meses cerrados del anio en curso (su ultimo dia ya paso), del mas reciente al mas antiguo
   const anioHoy = hoy.slice(0, 4);
@@ -71,10 +71,11 @@ export async function VistaIndicadores({ sp }: { sp: SP }) {
 
   return (
     <div className="app indic">
+      <div className="navegacion-fija">
       <header className="top no-print">
         {/* eslint-disable-next-line @next/next/no-img-element */}
         <img src="/logo.png" alt="Crediland" className="logo" />
-        <NavTabs
+        <NavTabs inicioMin={acceso.inicioMin} resetMin={acceso.resetMin} email={acceso.email}
           items={menu(acceso, "indicadores", base.toString())}
         />
         <div className="quien">
@@ -92,12 +93,14 @@ export async function VistaIndicadores({ sp }: { sp: SP }) {
             <h1>INDICADORES OPERATIVOS {nombre.toUpperCase()}</h1>
             <p className="muted">
               {periodo === "anio" ? `ACUMULADO DEL AÑO ${anioA} (ENERO A ${mes})` : `DEL MES DE ${mes} DEL ${anioA}`} ·{" "}
-              {corte === "mes" ? <b>MES CERRADO</b> : <>al cierre de <b>{fechaLarga(fecha)}</b></>} ·{" "}
+              {corte === "mes" ? <b>MES CERRADO</b> : <>{fecha === hoy ? "Datos disponibles al momento: " : "al cierre de "}<b>{fechaLarga(fecha)}</b></>} ·{" "}
               {periodo === "anio" ? `${anioA - 1} es del 1 de enero a la misma fecha del año pasado` : `“Total ${anioA - 1}” es el mes completo del año pasado`}
             </p>
           </div>
           <BotonImprimir />
         </div>
+      </div>
+
       </div>
 
       <main className="pagina">
@@ -108,7 +111,7 @@ export async function VistaIndicadores({ sp }: { sp: SP }) {
               fecha={fecha}
               modo="fecha"
               tienda={sel}
-              hoy={ayer}
+              hoy={hoy}
               mostrarModo={false}
               tiendas={acceso.tiendas}
               etiquetaTodas={acceso.rol !== "gerente" ? "Todas" : "Todas mis tiendas"}
@@ -135,7 +138,7 @@ export async function VistaIndicadores({ sp }: { sp: SP }) {
           {sinDato ? " Hay tiendas sin plantilla o m² capturados: sus indicadores por empleado y por m² no se calculan." : ""}
         </p>
       </main>
-      <CargandoPantalla />
+      
     </div>
   );
 }

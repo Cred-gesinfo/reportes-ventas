@@ -1,20 +1,19 @@
 import { Suspense } from "react";
 import Link from "next/link";
 import { obtenerAcceso, exigirPestana, menu } from "@/lib/acceso";
-import { consultar, ahoraMx, ultimaActualizacion, diasDelMes, type Modo, type Periodo, type Reporte } from "@/lib/reporte";
+import { consultar, ahoraMx, ultimaActualizacion, diasDelMes, finDeMes, type Modo, type Periodo, type Reporte } from "@/lib/reporte";
 import { FORMAS, etqForma } from "@/lib/formas";
 import { pesos, dif, num, varPct, clase, rangoLargo, fechaLarga } from "@/lib/format";
 import { cerrarSesion } from "@/app/acciones";
 import { Tabla } from "./Tabla";
 import { Horas } from "./Horas";
-import { GraficaHoras } from "./GraficaHoras";
 import { Filtros } from "./Filtros";
 import { GraficaDias } from "./GraficaDias";
 import { GraficaMeses } from "./GraficaMeses";
 import { Seccion } from "./Seccion";
 import { ControlesForma } from "./ControlesForma";
 import { AutoRefresco } from "./AutoRefresco";
-import { CargandoPantalla } from "./CargandoPantalla";
+
 import { TablaVendedoresMes } from "./TablaVendedoresMes";
 import { NavTabs } from "./NavTabs";
 
@@ -44,7 +43,7 @@ function CuotaForma({ titulo, fila }: { titulo: string; fila?: Reporte["formas"]
   );
 }
 
-function Kpis({ r, periodo, cuotaFecha }: { r: Reporte; periodo: Periodo; cuotaFecha: string | null }) {
+function Kpis({ r, periodo, cuotaFecha, cerrado }: { r: Reporte; periodo: Periodo; cuotaFecha: string | null; cerrado?: boolean }) {
   const t = r.total;
   const cuota = r.cuota;
   const alcance = cuota > 0 ? (t.a / cuota) * 100 : null;
@@ -91,9 +90,9 @@ function Kpis({ r, periodo, cuotaFecha }: { r: Reporte; periodo: Periodo; cuotaF
         <small>Año pasado: {pesos(ticketL)}</small>
       </div>
       <div className="kpi">
-        <span>{periodo === "anio" ? "Cuota del año" : periodo === "mes" ? "Cuota del mes" : "Cuota del día"}</span>
+        <span>{periodo === "anio" ? (cerrado ? "Cuota acumulada" : "Cuota del año") : periodo === "mes" ? "Cuota del mes" : "Cuota del día"}</span>
         <b>{pesos(cuota)}</b>
-        <small>{periodo === "anio" ? "Año completo del año pasado" : periodo === "mes" ? "Mes completo del año pasado" : `Mismo día del año pasado: ${cuotaFecha ? fechaLarga(cuotaFecha) : ""}`}</small>
+        <small>{periodo === "anio" ? (cerrado ? "Mismo periodo del año pasado" : "Año completo del año pasado") : periodo === "mes" ? "Mes completo del año pasado" : `Mismo día del año pasado: ${cuotaFecha ? fechaLarga(cuotaFecha) : ""}`}</small>
       </div>
       <div className="kpi alcance">
         <span>Alcance</span>
@@ -127,7 +126,14 @@ export async function Vista({ sp, periodo }: { sp: SP; periodo: Periodo }) {
   exigirPestana(acceso, periodo);
   const { hoy } = ahoraMx();
   const fechaIn = uno(sp.fecha);
-  const fecha = fechaIn && /^\d{4}-\d{2}-\d{2}$/.test(fechaIn) ? fechaIn : hoy;
+  const fechaElegida = fechaIn && /^\d{4}-\d{2}-\d{2}$/.test(fechaIn) && fechaIn <= hoy ? fechaIn : hoy;
+  const mesesCerrados = Array.from({ length: Number(hoy.slice(5, 7)) - 1 }, (_, i) => ({
+    v: `${hoy.slice(0, 4)}-${String(i + 1).padStart(2, "0")}`,
+    etq: new Intl.DateTimeFormat("es-MX", { month: "long", timeZone: "UTC" }).format(new Date(Date.UTC(Number(hoy.slice(0, 4)), i, 1))),
+  })).reverse();
+  const cerrado = acumulado && mesesCerrados.length > 0 && uno(sp.corte) === "cerrado";
+  const mesSel = mesesCerrados.find(m => m.v === uno(sp.mes))?.v ?? mesesCerrados[0]?.v ?? "";
+  const fecha = cerrado ? finDeMes(mesSel + "-01") : fechaElegida;
   const modo: Modo = uno(sp.modo) === "semana" ? "semana" : "fecha";
   const tiendaIn = uno(sp.tienda);
   const claves = acceso.tiendas.map((t) => t.clave);
@@ -140,7 +146,7 @@ export async function Vista({ sp, periodo }: { sp: SP; periodo: Periodo }) {
 
   const actualizado = await ultimaActualizacion();
   const { r, modo: modoEf, aDesde, lDesde, lHasta, corte, cuotaFecha } = await consultar({
-    fecha, modo, periodo, tiendas, formas: forma ? [forma] : null,
+    fecha, cerrado, modo, periodo, tiendas, formas: forma ? [forma] : null,
     hastaHora: Number.isFinite(hIn) && hIn > 0 ? hIn : undefined,
     ultimaCarga: actualizado,
   });
@@ -148,7 +154,7 @@ export async function Vista({ sp, periodo }: { sp: SP; periodo: Periodo }) {
   const ay = !acumulado && fecha === hoy ? "Hoy" : "Actual";
   const ly = "Año pasado";
   const t = r.total;
-  const etiquetaModo = modoEf === "fecha" ? "Misma fecha del año pasado" : "Mismo día de la semana del año pasado";
+  const etiquetaModo = cerrado ? (periodo === "mes" ? "Mes cerrado" : "Año cerrado") : modoEf === "fecha" ? "Misma fecha del año pasado" : "Mismo día de la semana del año pasado";
   const vacio = !t.a && !t.l && !r.cuota;
   const sel = seleccion ? seleccion[0] : "";
   const base = new URLSearchParams({ fecha, ...(sel ? { tienda: sel } : {}), ...(forma ? { forma } : {}) });
@@ -161,10 +167,11 @@ export async function Vista({ sp, periodo }: { sp: SP; periodo: Periodo }) {
 
   return (
     <div className={"app " + (periodo === "anio" ? "anio" : periodo === "mes" ? "acum" : "dia")}>
+      <div className="navegacion-fija">
       <header className="top">
         {/* eslint-disable-next-line @next/next/no-img-element */}
         <img src="/logo.png" alt="Crediland" className="logo" />
-        <NavTabs
+        <NavTabs inicioMin={acceso.inicioMin} resetMin={acceso.resetMin} email={acceso.email}
           items={menu(acceso, periodo, qDia.toString())}
         />
         <div className="quien">
@@ -194,12 +201,18 @@ export async function Vista({ sp, periodo }: { sp: SP; periodo: Periodo }) {
         </div>
       </div>
 
-      <CargandoPantalla />
+      </div>
+
+      
       <main className="pagina">
         <Suspense fallback={null}>
           <Filtros
-            key={`${fecha}|${modoEf}|${sel}|${periodo}`}
-            fecha={fecha}
+            key={`${fecha}|${modoEf}|${sel}|${periodo}|${cerrado}`}
+            fecha={fechaElegida}
+            mes={mesSel}
+            mesesCerrados={acumulado ? mesesCerrados : undefined}
+            corte={cerrado ? "cerrado" : "dia"}
+            cierreReporte={periodo === "dia" ? undefined : periodo}
             modo={modoEf}
             tienda={sel}
             hoy={hoy}
@@ -213,11 +226,11 @@ export async function Vista({ sp, periodo }: { sp: SP; periodo: Periodo }) {
           <p className="vacio">Sin ventas registradas para este periodo{forma ? ` con forma de pago ${etqForma(forma)}` : ""} y tienda.</p>
         ) : (
           <>
-            <Kpis r={r} periodo={periodo} cuotaFecha={cuotaFecha} />
+            <Kpis cerrado={cerrado} r={r} periodo={periodo} cuotaFecha={cuotaFecha} />
 
             {periodo === "anio" ? (
               <Seccion id="grafica-anio" titulo="Avance del año" badge={badge}>
-                <GraficaMeses meses={r.meses} mesActual={Number(fecha.slice(5, 7))} diaActual={Number(fecha.slice(8))} cuota={r.cuota} anioA={Number(fecha.slice(0, 4))} anioL={Number(lDesde.slice(0, 4))} />
+                <GraficaMeses cerrado={cerrado} meses={r.meses} mesActual={Number(fecha.slice(5, 7))} diaActual={Number(fecha.slice(8))} cuota={r.cuota} anioA={Number(fecha.slice(0, 4))} anioL={Number(lDesde.slice(0, 4))} />
               </Seccion>
             ) : periodo === "mes" ? (
               <Seccion id="grafica" titulo="Avance del mes" badge={badge}>
@@ -225,8 +238,7 @@ export async function Vista({ sp, periodo }: { sp: SP; periodo: Periodo }) {
               </Seccion>
             ) : (
               <Seccion id="horas" titulo="Venta por hora" badge={badge}>
-                <GraficaHoras horas={r.horas} corte={corte} fechaMeta={cuotaFecha} />
-                <Horas horas={r.horas} corte={corte} ay={ay} fechaMeta={cuotaFecha} />
+                <Horas horas={r.horas} corte={corte} ay={ay} fechaMeta={lHasta} />
               </Seccion>
             )}
             <Seccion id="formas" titulo="Por forma de pago">
@@ -248,13 +260,13 @@ export async function Vista({ sp, periodo }: { sp: SP; periodo: Periodo }) {
             )}
             <Seccion id="vendedores" titulo="Por vendedor" badge={badge}>
               {periodo === "mes" ? (
-                <TablaVendedoresMes key={`${fecha}|${sel}|${forma ?? ""}`} filas={r.vendedores} ay={ay} ly={ly} fecha={fecha} tienda={sel} forma={forma ?? ""} cargaId={actualizado} />
+                <TablaVendedoresMes key={`${fecha}|${sel}|${forma ?? ""}|${cerrado}`} filas={r.vendedores} ay={ay} ly={ly} cerrado={cerrado} fecha={fecha} tienda={sel} forma={forma ?? ""} cargaId={actualizado} />
               ) : (
                 <Tabla primera="Vendedor" filas={r.vendedores} ay={ay} ly={ly} />
               )}
             </Seccion>
             <p className="muted chico">
-              Venta con intereses y sin IVA, neta de cancelaciones. Clientes = cuentas distintas; tickets = ventas. Cuota = venta completa del año pasado (día, mes o año completo).
+              Venta con intereses y sin IVA, neta de cancelaciones. Clientes = cuentas distintas; tickets = ventas. Cuota = {cerrado && periodo === "anio" ? "venta acumulada del año pasado hasta el mes seleccionado" : "venta completa del año pasado (día, mes o año completo)"}.
             </p>
           </>
         )}

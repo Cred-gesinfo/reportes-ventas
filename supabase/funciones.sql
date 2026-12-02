@@ -119,13 +119,15 @@ SELECT jsonb_build_object(
                    count(DISTINCT x.folio)     FILTER (WHERE x.per = 'a') AS ta
             FROM x LEFT JOIN vendedores v ON v.clave_vendedor = x.vend
             GROUP BY x.vend, v.nombre) r),
-    -- Venta por hora. l = el dia COMPLETO del anio pasado por hora (la meta de cada hora, tambien de las horas que aun no llegan)
+    -- Venta por hora: comparativo seleccionado, con histórico completo para las horas pendientes.
     'horas', (
         SELECT COALESCE(jsonb_agg(r ORDER BY r.hr), '[]'::jsonb) FROM (
             SELECT b.hr,
                    COALESCE(sum(b.venta_total) FILTER (WHERE b.per = 'a'), 0) AS a,
-                   COALESCE(sum(b.venta_total) FILTER (WHERE b.lfull), 0)     AS l
-            FROM bf b WHERE b.hr IS NOT NULL GROUP BY b.hr) r),
+                   COALESCE(sum(b.venta_total) FILTER (WHERE b.fecha BETWEEN p_l_desde AND p_l_hasta), 0) AS l
+            FROM bf b WHERE b.hr IS NOT NULL
+              AND (b.per = 'a' OR b.fecha BETWEEN p_l_desde AND p_l_hasta)
+            GROUP BY b.hr) r),
     -- Venta por MES (pestana Anio). a = este anio hasta la fecha; l = el mes COMPLETO del anio pasado;
     -- lc = el anio pasado a la MISMA fecha (meses anteriores completos y el mes en curso hasta el mismo dia).
     'meses', (

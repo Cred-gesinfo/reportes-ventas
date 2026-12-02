@@ -17,8 +17,8 @@ function paso(max: number) {
 }
 
 // Venta del año por MES: este año (hasta la fecha) contra el año pasado completo.
-export function GraficaMeses({ meses, mesActual, diaActual, cuota, anioA, anioL }: {
-  meses: Mes[]; mesActual: number; diaActual: number; cuota: number; anioA: number; anioL: number;
+export function GraficaMeses({ meses, mesActual, diaActual, cuota, anioA, anioL, cerrado }: {
+  cerrado?: boolean; meses: Mes[]; mesActual: number; diaActual: number; cuota: number; anioA: number; anioL: number;
 }) {
   const [modo, setModo] = useState<"acum" | "mes" | "barras">("acum");
   const [hover, setHover] = useState<number | null>(null);
@@ -40,7 +40,8 @@ export function GraficaMeses({ meses, mesActual, diaActual, cuota, anioA, anioL 
   const st = paso(maxV * 1.05);
   const yMax = Math.ceil((maxV * 1.05) / st) * st;
   const y = (v: number) => MT + ph - (v / yMax) * ph;
-  const slot = pw / 12;
+  const limite = cerrado ? mesActual : 12;
+  const slot = pw / limite;
   const xc = (m: number) => ML + (m - 1) * slot + slot / 2; // centro de cada mes
   const ticks: number[] = [];
   for (let v = 0; v <= yMax + 1e-6; v += st) ticks.push(v);
@@ -56,13 +57,13 @@ export function GraficaMeses({ meses, mesActual, diaActual, cuota, anioA, anioL 
   function mover(e: React.MouseEvent<SVGSVGElement>) {
     const r = e.currentTarget.getBoundingClientRect();
     const xv = ((e.clientX - r.left) * W) / r.width;
-    setHover(Math.min(12, Math.max(1, Math.floor((xv - ML) / slot) + 1)));
+    setHover(Math.min(limite, Math.max(1, Math.floor((xv - ML) / slot) + 1)));
   }
 
   return (
     <div>
       <div className="grafica-cab">
-        <p className="muted chico">Este año contra el año pasado completo, mes a mes.</p>
+        <p className="muted chico">{cerrado ? "Ambos años hasta el mes seleccionado." : "Este año contra el año pasado completo, mes a mes."}</p>
         <div className="seg">
           <button type="button" className={modo === "acum" ? "on" : ""} onClick={() => setModo("acum")}>Acumulada</button>
           <button type="button" className={modo === "mes" ? "on" : ""} onClick={() => setModo("mes")}>Por mes</button>
@@ -77,24 +78,24 @@ export function GraficaMeses({ meses, mesActual, diaActual, cuota, anioA, anioL 
               <text x={ML - 8} y={y(v) + 4} textAnchor="end" className="eje">{corto(v)}</text>
             </g>
           ))}
-          {MESES.map((nom, i) => (
+          {MESES.slice(0, limite).map((nom, i) => (
             <text key={nom} x={xc(i + 1)} y={H - 12} textAnchor="middle" className="eje">{nom}</text>
           ))}
           <line x1={xc(mesActual)} x2={xc(mesActual)} y1={MT} y2={MT + ph} className="hoy" />
           {modo !== "barras" ? (
             <>
               {/* El año pasado se dibuja COMPLETO (los 12 meses), aunque este año aun no tenga venta en los meses que faltan */}
-              <path d={ruta(serie.l, 12)} className="l-l" />
+              <path d={ruta(serie.l, limite)} className="l-l" />
               <path d={ruta(serie.a, mesActual)} className="l-a" />
               {modo === "acum" ? (
                 <>
-                  <circle cx={xc(12)} cy={y(serie.l[12])} r={4} className="p-l" />
-                  <text x={xc(12)} y={y(serie.l[12]) - 9} textAnchor="end" className="etq">Cuota {corto(cuota)}</text>
+                  <circle cx={xc(limite)} cy={y(serie.l[limite])} r={4} className="p-l" />
+                  <text x={xc(limite)} y={y(serie.l[limite]) - 9} textAnchor="end" className="etq">Cuota {corto(cuota)}</text>
                   <circle cx={xc(mesActual)} cy={y(serie.lc[mesActual])} r={3.5} className="p-l" />
                   <circle cx={xc(mesActual)} cy={y(serie.a[mesActual])} r={4.5} className="p-a" />
                 </>
               ) : (
-                Array.from({ length: 12 }, (_, i) => i + 1).map((m) => (
+                Array.from({ length: limite }, (_, i) => i + 1).map((m) => (
                   <g key={m}>
                     <circle cx={xc(m)} cy={y(serie.l[m])} r={3} className="p-l" />
                     {m <= mesActual && <circle cx={xc(m)} cy={y(serie.a[m])} r={3.6} className="p-a" />}
@@ -103,7 +104,7 @@ export function GraficaMeses({ meses, mesActual, diaActual, cuota, anioA, anioL 
               )}
             </>
           ) : (
-            Array.from({ length: 12 }, (_, i) => i + 1).map((m) => (
+            Array.from({ length: limite }, (_, i) => i + 1).map((m) => (
               <g key={m}>
                 <rect x={xc(m) - slot * 0.4} width={slot * 0.38} y={y(serie.l[m])} height={Math.max(0, MT + ph - y(serie.l[m]))} className="b-l" />
                 {m <= mesActual && (
@@ -126,7 +127,7 @@ export function GraficaMeses({ meses, mesActual, diaActual, cuota, anioA, anioL 
         )}
       </p>
       <p className="muted chico">
-        {MESES[mesActual - 1]} {anioA} va al día {diaActual}; se compara con el {MESES[mesActual - 1]} {anioL} hasta ese mismo día (el mes completo del año pasado es parte de la cuota anual).
+        {cerrado ? "Comparación de meses completos en ambos años." : <>{MESES[mesActual - 1]} {anioA} va al día {diaActual}; se compara con el {MESES[mesActual - 1]} {anioL} hasta ese mismo día (el mes completo del año pasado es parte de la cuota anual).</>}
       </p>
     </div>
   );

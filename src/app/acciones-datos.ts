@@ -3,7 +3,7 @@ import { obtenerAccesoSilencioso, puedeVer } from "@/lib/acceso";
 import { consultarVendedorDias, ultimaActualizacion, type DetalleVendedor } from "@/lib/reporte";
 import { FORMAS } from "@/lib/formas";
 
-export type EntradaDetalle = { fecha: string; vend: string; tienda: string; forma: string };
+export type EntradaDetalle = { fecha: string; cerrado?: boolean; vend: string; tienda: string; forma: string };
 export type SalidaDetalle = { ok: true; datos: DetalleVendedor } | { ok: false; error: string };
 
 // Detalle dia por dia de un vendedor. Respeta las tiendas que el usuario puede ver y los filtros de la pagina.
@@ -21,6 +21,7 @@ export async function detalleVendedorMes(e: EntradaDetalle): Promise<SalidaDetal
 
     const datos = await consultarVendedorDias({
       fecha: e.fecha,
+      cerrado: e.cerrado === true,
       vend: e.vend,
       tiendas,
       formas: forma ? [forma] : null,
