@@ -1,0 +1,1 @@
+SELECT CAST(codigo_proveedor AS CHAR) proveedor, CAST(razon_social AS CHAR) razon_social FROM proveedores;

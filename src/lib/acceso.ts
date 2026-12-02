@@ -54,9 +54,9 @@ async function cargarAcceso(email: string): Promise<Acceso | null> {
 }
 
 export const ADMIN_EMAIL = "rescobedo@crediland.com.mx";
-export const PESTANAS = [{ id: "inicio", href: "/", etiqueta: "Inicio" }, { id: "dia", href: "/dia", etiqueta: "Día" }, { id: "mes", href: "/mes", etiqueta: "Mes" }, { id: "anio", href: "/anio", etiqueta: "Año" }, { id: "indicadores", href: "/indicadores", etiqueta: "Indicadores" }, {id:"pareto",href:"/pareto",etiqueta:"Ventas 80-20"},{id:"inventarios",href:"/inventarios",etiqueta:"Inventarios"}];
+export const PESTANAS = [{ id: "inicio", href: "/", etiqueta: "Inicio" }, { id: "dia", href: "/dia", etiqueta: "Día" }, { id: "mes", href: "/mes", etiqueta: "Mes" }, { id: "anio", href: "/anio", etiqueta: "Año" }, { id: "indicadores", href: "/indicadores", etiqueta: "Indicadores" }, {id:"pareto",href:"/pareto",etiqueta:"Ventas 80-20"},{id:"inventarios",href:"/inventarios",etiqueta:"Inventarios"},{id:"proveedores",href:"/proveedores",etiqueta:"Proveedores"}];
 export const esAdmin = (a: Acceso | null) => !!a && a.email === ADMIN_EMAIL && a.rol === "dueno";
-export const puedeVer = (a: Acceso, id: string) => a.rol === "dueno" || (["pareto","inventarios"].includes(id) ? a.rol === "comercial" && a.permisos.includes(id) : a.rol === "comercial" ? id === "inicio" : a.permisos.includes(id));
+export const puedeVer = (a: Acceso, id: string) => a.rol === "dueno" || (["pareto","inventarios","proveedores"].includes(id) ? a.rol === "comercial" && a.permisos.includes(id) : a.rol === "comercial" ? id === "inicio" : a.permisos.includes(id));
 export function exigirPestana(a: Acceso, id: string) { if (!puedeVer(a,id)) redirect("/sin-acceso"); }
 export function menu(a: Acceso, actual: string, q = "") {
  void q;

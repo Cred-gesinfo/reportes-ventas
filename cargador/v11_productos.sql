@@ -1,0 +1,1 @@
+SELECT CAST(codigo AS CHAR) codigo, CAST(CONCAT('P',LEFT(codigo,3)) AS CHAR) proveedor, CAST(CONCAT(linea,ramo,categoria,tipo) AS CHAR) generico, CAST(numero_parte AS CHAR) numero_parte, CAST(descripcion AS CHAR) descripcion, CAST(marca AS CHAR) marca FROM articulos;

@@ -1,0 +1,4 @@
+SELECT CAST(t.mes AS CHAR) mes, CAST(t.codigo AS CHAR) codigo, CAST(t.proveedor AS CHAR) proveedor, CAST(SUM(t.piezas) AS CHAR) piezas, CAST(SUM(t.importe) AS CHAR) importe, CAST(SUM(t.dev) AS CHAR) dev, CAST(SUM(t.dev_costo) AS CHAR) dev_costo FROM (
+SELECT DATE_FORMAT(r.fecha_recepcion,'%Y-%m-01') mes, rm.codigo, r.codigo_proveedor proveedor, rm.cantidad_entrada piezas, rm.cantidad_entrada*rm.precio_neto importe, 0 dev, 0 dev_costo FROM recepcion r JOIN recepcion_mercancia rm ON rm.folio_recepcion=r.folio_recepcion WHERE r.fecha_recepcion >= '{{DESDE}}' AND r.fecha_recepcion < '{{HASTA1}}'
+UNION ALL SELECT DATE_FORMAT(f.fecha,'%Y-%m-01'), f.codigo, CONCAT('P',LEFT(f.codigo,3)), 0,0, ABS(f.unidades), ABS(f.unidades)*a.costo_neto/1.16 FROM fisico f LEFT JOIN articulos a ON a.codigo=f.codigo WHERE f.tienda1='TD18' AND f.concepto='03' AND f.fecha >= '{{DESDE}}' AND f.fecha < '{{HASTA1}}'
+) t GROUP BY t.mes,t.codigo,t.proveedor;

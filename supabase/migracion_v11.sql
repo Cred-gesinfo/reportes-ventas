@@ -1,0 +1,20 @@
+BEGIN;
+INSERT INTO public.permisos_pestanas(rol,pestana,permitido) VALUES ('comercial','proveedores',true),('regional','proveedores',false),('gerente','proveedores',false) ON CONFLICT DO NOTHING;
+CREATE TABLE IF NOT EXISTS public.v11_cortes(id uuid PRIMARY KEY, actualizado timestamptz NOT NULL DEFAULT now());
+CREATE TABLE IF NOT EXISTS public.v11_datos(id bigint GENERATED ALWAYS AS IDENTITY PRIMARY KEY, corte uuid NOT NULL, clase text NOT NULL, fila jsonb NOT NULL);
+CREATE INDEX IF NOT EXISTS v11_datos_idx ON public.v11_datos(corte,clase);
+CREATE INDEX IF NOT EXISTS v11_datos_prov ON public.v11_datos(corte,clase,(fila->>'proveedor'));
+ALTER TABLE public.v11_cortes ENABLE ROW LEVEL SECURITY;
+ALTER TABLE public.v11_datos ENABLE ROW LEVEL SECURITY;
+REVOKE ALL ON public.v11_cortes,public.v11_datos FROM PUBLIC,anon,authenticated;
+GRANT ALL ON public.v11_cortes,public.v11_datos TO service_role;
+CREATE OR REPLACE FUNCTION public.v11_activar(p_corte uuid) RETURNS void LANGUAGE plpgsql SET search_path=public AS $$ BEGIN
+PERFORM pg_advisory_xact_lock(110011);
+INSERT INTO v11_cortes(id) VALUES(p_corte);
+DELETE FROM v11_datos WHERE corte IN (SELECT id FROM v11_cortes WHERE id<>p_corte AND actualizado < now()-interval '1 day');
+DELETE FROM v11_cortes WHERE id<>p_corte AND actualizado < now()-interval '1 day';
+END $$;
+REVOKE ALL ON FUNCTION public.v11_activar(uuid) FROM PUBLIC,anon,authenticated;
+GRANT EXECUTE ON FUNCTION public.v11_activar(uuid) TO service_role;
+COMMIT;
+NOTIFY pgrst,'reload schema';
